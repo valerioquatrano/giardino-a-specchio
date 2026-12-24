@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="it"><meta charset="utf-8"><script src="/giochi-junior/ej.js"></script><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Il giardino a specchio</title><link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;background:#BFE8FF;overflow:hidden;font-family:Verdana,sans-serif;user-select:none}
+svg#s{width:100%;height:100%;display:block}
+#frase{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#fff;border:4px solid #2C2C2C;border-radius:22px;padding:12px 24px;font-size:28px;font-weight:700;color:#2C2C2C;max-width:80vw;text-align:center}
+#frase.no{background:#ffd5d5;border-color:#c0141c}#frase.si{background:#d7f7cf;border-color:#1c7a1c}
+.tasto{position:fixed;top:14px;width:74px;height:74px;border-radius:50%;border:4px solid #2C2C2C;background:#fff;font-size:34px;cursor:pointer}
+#stop{right:14px;background:#d21f26;color:#fff;font-size:18px;font-weight:700}#muto{right:100px}
+#avanzamento{position:fixed;top:30px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+#avanzamento i{width:32px;height:32px;border:3px solid #2C2C2C;border-radius:8px;background:#fff;font-style:normal;font-weight:700;text-align:center;line-height:32px}
+#avanzamento i.fatto{background:#6CC24A}#avanzamento i.ora{background:#FFC300}
+.clic{cursor:pointer}.dondola{animation:dondola .9s ease-in-out infinite alternate}@keyframes dondola{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}.anello{transform-box:fill-box;transform-origin:center;animation:anello .6s ease-in-out infinite alternate}@keyframes anello{to{transform:scale(1.35)}}.luce{animation:luce 1s infinite alternate}
+@keyframes luce{from{filter:drop-shadow(0 0 2px #FFC300)}to{filter:drop-shadow(0 0 16px #FFC300) drop-shadow(0 0 8px #FFC300)}}
+.fiore{transform-box:fill-box;transform-origin:50% 100%;animation:fiore 1.1s ease-in-out infinite alternate}@keyframes fiore{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+.nuvole{animation:nuvole 4s ease-in-out infinite alternate}@keyframes nuvole{from{transform:translateX(-70px)}to{transform:translateX(90px)}}
+#velo{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:5}
+#velo[hidden]{display:none}
+#velo button{font-size:40px;font-weight:700;padding:24px 56px;border-radius:30px;border:6px solid #2C2C2C;background:#FFC300;cursor:pointer}
+</style>
+<svg id="s" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid slice"></svg>
+<div id="avanzamento"></div>
+<button class="tasto" id="muto" aria-label="Voce e suoni"></button><button class="tasto" id="stop">STOP</button>
+<div id="frase"></div>
+<div id="velo"><button id="via" class="luce">▶ Gioca</button></div>
+<script>
+const K='#2C2C2C',ASSE='#CC1BA8',COL=['#1E6BFF','#ffffff','#8A3BD1','#D7261E'];
+const S=document.getElementById('s'),F=document.getElementById('frase'),V=document.getElementById('velo');
+const EC={tut:[
+['t1','Due ali uguali: così la farfalla vola.'],['t2','Guarda: metto le macchie su un\'ala.'],['t3','Piego: l\'altra ala è uguale, e vola!'],['t4','Adesso tocca a te.']]
+};
+const FRASI={
+ t1:'Due ali uguali: così la farfalla vola.',t2:'Guarda: metto le macchie su un\'ala.',t3:'Piego: l\'altra ala è uguale, e vola!',t4:'Adesso tocca a te.',
+ p1:'Scegli un colore e tocca l\'ala.',p3:'Prima metti tre macchie.',p2:'Tocca Piega: nasce l\'altra ala.',
+ s1:'Tocca lo stesso posto sull’altra ala.',
+ c1:'Tocca la riga che fa due metà uguali.',
+ ok:'Bravo! Hai fatto bene.',no:'Hai sbagliato.',nos:'Stessa altezza, stessa distanza.',noc:'Le due metà sono diverse.',
+ fine:'Guarda, le tue farfalle volano insieme!'};
+const SP_SBAGLIATO = "Hai sbagliato.", VOCEG={"Hai sbagliato.":"voci/sim-no.mp3"};
+function dettoSbagliato(){return dici('no','no')} /* torna alla home: la casetta della griglia la mette ej.js */
+/* ---- audio ---- */
+let ac,muto=localStorage.getItem('simmetria-muto')==='1',voce=null,musica=null,giro=0;
+const attesa=ms=>new Promise(r=>setTimeout(r,ms));
+function nota(f,d=.18,v=.12,t=0){if(!ac||muto)return;const o=ac.createOscillator(),g=ac.createGain(),a=ac.currentTime+t;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,a);g.gain.exponentialRampToValueAtTime(.001,a+d);o.connect(g).connect(ac.destination);o.start(a);o.stop(a+d)}
+const festa=()=>[523,659,784,1047].forEach((f,i)=>nota(f,.3,.14,i*.09));
+function suonaMusica(){musica=new Audio('suoni/musica.mp3');musica.loop=true;musica.volume=.16;if(!muto)musica.play().catch(()=>{})}
+const zittaMusica=()=>musica&&musica.pause();
+function dici(id,tipo){F.textContent=FRASI[id];F.className=tipo||'';if(voce){voce.pause();voce=null}if(typeof parlaBuffo!=='undefined'&&parlaBuffo)parlaBuffo.pause();
+ if(muto)return attesa(1500);
+ return new Promise(ok=>{const a=new Audio('voci/sim-'+id+'.mp3');voce=a;a.onended=ok;a.onerror=()=>attesa(1800).then(ok);a.play().catch(()=>attesa(1800).then(ok))})}
+/* ---- disegni ---- */
+const el=(x)=>S.insertAdjacentHTML('beforeend',x);
+const sfondo=(c='#BFE8FF')=>{S.innerHTML=`<rect width="1000" height="640" fill="${c}"/><circle cx="90" cy="150" r="46" fill="#FFE05A"/><g class="nuvole" fill="#fff" opacity=".85"><ellipse cx="820" cy="140" rx="110" ry="34"/><ellipse cx="230" cy="100" rx="90" ry="28"/><ellipse cx="160" cy="300" rx="70" ry="22"/><ellipse cx="860" cy="360" rx="80" ry="24"/></g><path d="M0 500Q60 440 130 480Q190 430 260 490Q300 510 330 560H0ZM670 560Q700 505 740 500Q800 440 870 478Q930 430 1000 470V560Z" fill="#9BD37A"/><path d="M0 520Q250 470 500 520T1000 510V640H0Z" fill="#6CC24A"/><path d="M0 640V560Q30 590 40 545Q55 600 90 575Q95 615 140 640ZM1000 640V550Q975 590 960 548Q945 605 910 570Q900 615 860 640Z" fill="#3E9A45"/>`+[60,160,860,950].map((x,i)=>`<g transform="translate(${x} ${540+i%2*30})"><g class="fiore"><path d="M0 0v50" stroke="#2F7D32" stroke-width="6"/><circle r="17" fill="${['#FF6FA5','#FF8A1E','#fff','#8A3BD1'][i]}"/><circle r="7" fill="#FFC21E"/></g></g>`).join('')};
+const ala=()=>`<path d="M0 -8C-25 -75 -105 -85 -100 -35C-97 0 -55 10 0 2Z" fill="#FF8A1E" stroke="${K}" stroke-width="3"/><path d="M0 4C-55 8 -88 35 -65 65C-42 92 -10 50 0 18Z" fill="#FFC21E" stroke="${K}" stroke-width="3"/>`;
+const macchia=([x,y,c])=>`<circle cx="${x}" cy="${y}" r="10" fill="${c}" stroke="${K}" stroke-width="2.5"/>`;
+const corpo=`<ellipse rx="8" ry="45" cy="8" fill="${K}"/><path d="M-3 -35Q-15 -62 -28 -66M3 -35Q15 -62 28 -66" stroke="${K}" stroke-width="3" fill="none"/><circle cy="-38" r="14" fill="#F5C6A0" stroke="${K}" stroke-width="3"/><circle cx="-5" cy="-41" r="3" fill="${K}"/><circle cx="5" cy="-41" r="3" fill="${K}"/><path d="M-6 -33q6 5 12 0" stroke="${K}" stroke-width="2.5" fill="none"/>`;
+const farfalla=m=>`<g>${ala()+m.map(macchia).join('')}</g><g transform="scale(-1 1)">${ala()+m.map(macchia).join('')}</g>${corpo}`;
+const asse=(x,y1,y2,x2=x)=>`<line x1="${x}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ASSE}" stroke-width="7" stroke-dasharray="16 12"/>`;
+window.__sfondo=()=>Promise.all(['#BFE8FF','#FFF2CC','#FFD9A8'].map(c=>new Promise(ok=>{const tieni=S.innerHTML;sfondo(c);const x=S.innerHTML;S.innerHTML=tieni;
+ const i=new Image();i.onload=()=>{const t=document.createElement('canvas');t.width=1000;t.height=640;t.getContext('2d').drawImage(i,0,0);ok(t.toDataURL())};
+ i.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="640">'+x+'</svg>')})));
+/* collisioni: cio che si vede e si tocca */
+window.__collisioni={oggetti:()=>[...document.querySelectorAll('#frase,.tasto,#avanzamento')].map((el,i)=>({nome:el.id||'tasto'+i,tipo:'scritta',el})).concat([...S.querySelectorAll('#f,.col,#piega')].map((el,i)=>{const b=el.getBoundingClientRect();return{nome:(el.id||'colore')+i,tipo:el.id==='f'?'sfondo':'solido',r:[b.x,b.y,b.width,b.height]}}))};
+/* INTRUSI BUFFI: gnomo, annaffiatoio e spaventapasseri si affacciano dall'erba (sono anche le distrazioni)
+   INTRUSI-MAX: 3 personaggi, uno ogni 2 livelli */
+const BUFFI={gnomo:`<path d="M-26 0Q-30 -44 0 -46Q30 -44 26 0Z" fill="#1E6BFF" stroke="#2C2C2C" stroke-width="4"/><circle cy="-60" r="22" fill="#F5C6A0" stroke="#2C2C2C" stroke-width="4"/><path d="M-24 -72L4 -130L24 -72Z" fill="#D7261E" stroke="#2C2C2C" stroke-width="4"/><path d="M-20 -52Q0 -8 20 -52Q0 -40 -20 -52Z" fill="#fff" stroke="#2C2C2C" stroke-width="3"/><circle cx="-8" cy="-64" r="3.5"/><circle cx="8" cy="-64" r="3.5"/>`,
+ annaffiatoio:`<path d="M-34 0L-38 -60H30L26 0Z" fill="#8A3BD1" stroke="#2C2C2C" stroke-width="4"/><path d="M28 -36L70 -74L80 -62L28 -14Z" fill="#8A3BD1" stroke="#2C2C2C" stroke-width="4"/><path d="M-30 -60Q-6 -100 20 -60" fill="none" stroke="#2C2C2C" stroke-width="8"/><circle cx="-16" cy="-36" r="9" fill="#fff"/><circle cx="12" cy="-36" r="9" fill="#fff"/><circle cx="-14" cy="-34" r="4"/><circle cx="14" cy="-34" r="4"/><path d="M-12 -16q10 10 22 0" fill="none" stroke="#2C2C2C" stroke-width="4"/>`};
+BUFFI.spaventa=`<path d="M0 0V-70M-46 -52H46" stroke="#8a5a2b" stroke-width="9" stroke-linecap="round"/><path d="M-30 -62H30L22 -12H-22Z" fill="#D7261E" stroke="#2C2C2C" stroke-width="4"/><circle cy="-84" r="22" fill="#FFD37A" stroke="#2C2C2C" stroke-width="4"/><path d="M-36 -100H36L20 -104L14 -126H-14L-20 -104Z" fill="#6CC24A" stroke="#2C2C2C" stroke-width="4"/><circle cx="-8" cy="-88" r="3.5"/><circle cx="8" cy="-88" r="3.5"/><path d="M-10 -74q10 8 20 0" fill="none" stroke="#2C2C2C" stroke-width="3"/>`;
+/* ogni personaggio: disegno, frase, voce sua, lato dello schermo */
+window.__distrazioni=[['gnomo','Ho perso il cappello! Ah, eccolo.',95],['annaffiatoio','Splash! Oggi mi sono annaffiato i piedi.',905],['spaventa','Buu! Faccio paura a qualcuno?',95]];
+let prossimo=0,timer=null,parlaBuffo=null;
+const zittaBuffo=()=>{parlaBuffo&&parlaBuffo.pause();clearTimeout(timer);document.getElementById('buffo')?.remove()};
+function buffo(){clearTimeout(timer);document.getElementById('buffo')?.remove();timer=setTimeout(()=>{const lv=document.getElementById('buffo');if(!V.hidden||liv>=N||lv||(voce&&!voce.ended&&!voce.paused))return buffo();
+ const [n,,x]=window.__distrazioni[prossimo++%3];el(`<g id="buffo" style="pointer-events:none">${BUFFI[n]}</g>`);const g=document.getElementById('buffo');
+ g.animate([{transform:`translate(${x}px,720px)`},{transform:`translate(${x}px,500px) rotate(-8deg)`,offset:.2},{transform:`translate(${x}px,505px) rotate(8deg)`,offset:.8},{transform:`translate(${x}px,740px)`}],{duration:3800,fill:'forwards'}).finished.then(()=>{g.remove();buffo()}).catch(()=>{});
+ if(!muto){parlaBuffo=new Audio('voci/sim-d-'+n+'.mp3');parlaBuffo.play().catch(()=>{})}},25000+Math.random()*15000)}
+/*MANO*/
+/* rif: .claude/skills/mani-giochi/references/galleria/indica-cartone-pelle.png (copia in mano.png); la punta del dito sta in 0,0 */
+const MANO='<image href="mano.png" x="-6" y="-66" width="180" height="180"/>';
+async function mano(x,y,g=125){document.getElementById('mano')?.remove();el(`<g id="mano" style="pointer-events:none"><g transform="translate(${x} ${y}) rotate(${g})">${MANO}</g></g>`);await document.getElementById('mano').animate([{transform:'translate(-45px,45px)'},{transform:'translate(0,0)'}],{duration:500,fill:'forwards'}).finished}
+/*FINEMANO*/
+/* ---- stato ---- */
+const N=11;let liv=0,mie=[];
+try{liv=Math.min(+localStorage.getItem('simmetria-liv')||0,N-1);mie=JSON.parse(localStorage.getItem('simmetria-farfalle')||'[]')}catch(e){}
+function salva(){localStorage.setItem('simmetria-liv',liv);localStorage.setItem('simmetria-farfalle',JSON.stringify(mie))}
+function quanti(){document.getElementById('avanzamento').innerHTML=Array.from({length:N},(_,i)=>`<i class="${i<liv?'fatto':i===liv?'ora':''}">${i+1}</i>`).join('')}
+let fermo=true;
+async function avanti(mio){festa();await dici('ok','si');if(mio!==giro)return;liv++;if(liv>=N)return finale();salva();gioca()}
+function gioca(){giro++;quanti();fermo=false;(liv<3?dipingi:liv<7?specchio:taglia)(giro);buffo()}
+/* volo della farfalla dal centro al cielo */
+async function vola(m,mio){const g=document.getElementById('f');const a=g.animate([{transform:'translate(500px,310px) scale(2.4)'},{transform:'translate(420px,230px) scale(1.6) rotate(-10deg)'},{transform:'translate(640px,150px) scale(1) rotate(12deg)'},{transform:'translate(1100px,60px) scale(.6)'}],{duration:2600,easing:'ease-in-out',fill:'forwards'});
+ for(let i=0;i<6;i++)nota(700+i*90,.15,.07,i*.12);await a.finished.catch(()=>{})}
+/* parte 1: dipingi e piega */
+async function dipingi(mio){
+ const spot=[];let col=COL[0],pronto=false;
+ const disegna=()=>{sfondo();el(`<rect x="170" y="100" width="660" height="420" rx="10" fill="#fff" stroke="${K}" stroke-width="6"/>${asse(500,115,505)}<g id="f" style="transform:translate(500px,310px) scale(2.4)"><g id="sx" class="clic">${ala()+spot.map(macchia).join('')}</g><g id="dx"></g>${corpo}</g>`);
+  COL.forEach((c,i)=>el(`<circle class="clic col" data-c="${c}" cx="885" cy="${170+i*90}" r="34" fill="${c}" stroke="${c===col?'#FFC300':K}" stroke-width="${c===col?10:4}"/>`));
+  el(`<g id="piega" class="clic ${spot.length>=3?'luce':''}" opacity="${spot.length>=3?1:.35}"><rect x="625" y="440" width="190" height="64" rx="20" fill="#FFC300" stroke="${K}" stroke-width="5"/><path d="M642 458v30l18 -6v-30ZM668 452v30l18 6v-30Z" fill="#fff" stroke="${K}" stroke-width="3"/><text x="756" y="483" font-size="32" font-weight="700" text-anchor="middle" fill="${K}">Piega</text></g>`)};
+ const piega=async()=>{pronto=false;const d=document.getElementById('dx');d.innerHTML=ala()+spot.map(macchia).join('');nota(220,.5,.1);el(`<rect id="lembo" x="173" y="103" width="327" height="414" fill="#fff" fill-opacity=".55" stroke="${K}" stroke-width="5" style="transform-origin:500px 310px;pointer-events:none"/>`);const lb=document.getElementById('lembo');lb.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'},{transform:'scaleX(-1)'},{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:1900}).finished.then(()=>lb.remove());await d.animate([{transform:'scale(1,1)'},{transform:'scale(0,1.08)'},{transform:'scale(-1,1)'}],{duration:1300,fill:'forwards'}).finished};
+ disegna();
+ if(liv===0&&!gioca.visto){gioca.visto=1;document.getElementById('f').innerHTML=farfalla([[-68,-42,COL[0]],[-46,45,COL[2]]]);await dici('t1');await attesa(600);if(mio!==giro)return;disegna();dici('t2');
+  for(const [x,y,c] of[[-68,-42,COL[0]],[-40,-22,COL[1]],[-46,45,COL[2]]]){await attesa(900);if(mio!==giro)return;await mano(866,188+COL.indexOf(c)*90,150);await attesa(300);if(mio!==giro)return;col=c;disegna();await mano(500+x*2.4-12,310+y*2.4+14);await attesa(300);if(mio!==giro)return;spot.push([x,y,c]);nota(600);disegna()}
+  await attesa(1200);if(mio!==giro)return;await mano(644,486,172);await attesa(700);dici('t3');document.getElementById('mano').remove();await piega();await attesa(400);await document.getElementById('f').animate([{transform:'translate(500px,310px) scale(2.4)'},{transform:'translate(540px,285px) scale(1.7) rotate(9deg)'},{transform:'translate(500px,310px) scale(2.4)'}],{duration:1800}).finished;await attesa(600);if(mio!==giro)return;spot.length=0;col=COL[0];disegna();await dici('t4');if(mio!==giro)return}
+ pronto=true;dici('p1');
+ S.onclick=async e=>{if(!pronto||mio!==giro)return;const c=e.target.closest('.col');if(c){col=c.dataset.c;nota(500);return disegna()}
+  if(e.target.closest('#piega')&&spot.length<3){nota(200,.3);return dici('p3')}
+  if(e.target.closest('#piega')){mie.push(spot.slice(0,8));await piega();await vola(spot,mio);if(mio===giro)avanti(mio);return}
+  if(e.target.closest('#sx')&&spot.length<8){const g=document.getElementById('f'),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(g.getScreenCTM().inverse());spot.push([Math.round(p.x),Math.round(p.y),col]);nota(600+spot.length*60);disegna();if(spot.length===3)dici('p2')}}}
+/* parte 2: le macchie a specchio */
+const SCHEDE=[[[-68,-42,0],[-46,45,2]],[[-70,-38,3],[-32,-20,1]],[[-72,-45,0],[-30,-18,1],[-46,45,2]],[[-58,-42,2],[-78,-20,3],[-34,44,0]]];
+function specchio(mio){
+ const m=SCHEDE[liv-3].map(([x,y,c])=>[x,y,COL[c]]);let i=0,errori=0,pronto=true;
+ const posti=m.map(([x,y])=>[-x,y]);
+ const falsi=[[30,-30],[78,-22],[28,28],[58,40],[52,-30]].filter(([x,y])=>posti.every(([a,b])=>Math.hypot(a-x,b-y)>24)).slice(0,4);
+ const cerchi=posti.concat(falsi);
+ const disegna=extra=>{sfondo();el(`${asse(500,95,505)}<g id="f" style="transform:translate(500px,310px) scale(2.4)"><g>${ala()}${m.map((s,k)=>macchia(s)+(k===i?`<circle class="anello" cx="${s[0]}" cy="${s[1]}" r="17" fill="none" stroke="${ASSE}" stroke-width="4"/>`:'')).join('')}</g><g transform="scale(-1 1)">${ala()}</g>${corpo}${m.slice(0,i).map(([x,y,c])=>macchia([-x,y,c])).join('')}${cerchi.map(([x,y],k)=>m.slice(0,i).some(s=>-s[0]===x&&s[1]===y)?'':`<circle class="clic c" data-k="${k}" cx="${x}" cy="${y}" r="10" fill="#fff" fill-opacity=".6" stroke="${K}" stroke-width="2.5" stroke-dasharray="4 3"/>`).join('')}${extra||''}</g>`)};
+ disegna();dici('s1');
+ S.onclick=async e=>{const c=e.target.closest('.c');if(!c||!pronto||mio!==giro)return;const [x,y]=cerchi[+c.dataset.k],[sx,sy]=m[i];
+  if(x===-sx&&y===sy){i++;errori=0;nota(880,.25);disegna();if(i===m.length){pronto=false;mie.push(m);disegna();await attesa(500);
+    const g=document.getElementById('f');g.innerHTML=farfalla(m);await vola(m,mio);if(mio===giro)avanti(mio)}return}
+  pronto=false;errori++; /* poi dettoSbagliato( */ nota(160,.4,.16);disegna(`<path d="M${x-12} ${y-12}l24 24m0 -24l-24 24" stroke="#c0141c" stroke-width="6"/>`);await dettoSbagliato();if(mio!==giro)return;
+  disegna(`<path d="M${sx} ${sy}H${-sx}" stroke="${ASSE}" stroke-width="4" stroke-dasharray="7 5"/><circle class="luce" cx="${-sx}" cy="${sy}" r="14" fill="none" stroke="#1c7a1c" stroke-width="4"/>`);await dici('nos','no');if(mio!==giro)return;pronto=true;disegna();dici('s1')}}
+/* parte 3: la riga che divide in due parti uguali */
+const FORME={
+ foglia:`<path d="M0 -175C25 -110 105 -45 100 40C96 115 45 140 0 122C-45 140 -96 115 -100 40C-105 -45 -25 -110 0 -175Z" fill="#3FA34D" stroke="${K}" stroke-width="6"/><path d="M0 122v55M0 60l55 -35M0 60l-55 -35M0 -10l40 -35M0 -10l-40 -35" stroke="#1F6B2A" stroke-width="7" fill="none"/>`,
+ coccinella:`<circle r="130" fill="#D7261E" stroke="${K}" stroke-width="6"/><circle cy="-130" r="48" fill="${K}"/><path d="M0 -125V130" stroke="${K}" stroke-width="5"/>`+[[-70,-45],[-55,55]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="24" fill="${K}"/><circle cx="${-x}" cy="${y}" r="24" fill="${K}"/>`).join(''),
+ fiore:Array.from({length:8},(_,i)=>`<ellipse cy="-92" rx="38" ry="66" transform="rotate(${i*45})" fill="#FF6FA5" stroke="${K}" stroke-width="5"/>`).join('')+`<circle r="48" fill="#FFC21E" stroke="${K}" stroke-width="5"/>`,
+ fiocco:Array.from({length:6},(_,i)=>`<g transform="rotate(${i*60})"><path d="M0 0V-145M0 -95l-32 -32M0 -95l32 -32M0 -52l-26 -24M0 -52l26 -24" stroke="#1E6BFF" stroke-width="12" stroke-linecap="round" fill="none"/></g>`).join('')};
+/* per ognuna: [forma, riga sbagliata (x1,y1,x2,y2)] */
+const TAGLI=[['foglia',[-150,0,150,0],0],['coccinella',[-165,0,165,0],90],['fiore',[62,-175,62,175],0],['fiocco',[-70,-165,-70,165],90]];
+function taglia(mio){
+ const [n,w,gira]=TAGLI[liv-7],giusta=[0,-185,0,185];let pronto=true;
+ const botto=`<path class="luce" d="M150 -130l12 30 32 4 -24 22 8 32 -28 -17 -28 17 8 -32 -24 -22 32 -4Z" fill="#FFC300" stroke="${K}" stroke-width="4"/>`;
+ const riga=([a,b,c,d],t)=>`<g class="clic r" data-t="${t}"><line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#000" stroke-opacity="0" stroke-width="34"/>${asse(a,b,d,c)}</g>`;
+ const disegna=extra=>{sfondo('#FFF2CC');el(`<g style="transform:translate(500px,330px) rotate(${gira}deg) scale(.9)"><g class="dondola">${FORME[n]}${extra!==undefined?extra:riga(w,0)+riga(giusta,1)}</g></g>`)};
+ disegna();dici('c1');
+ S.onclick=async e=>{const r=e.target.closest('.r');if(!r||!pronto||mio!==giro)return;pronto=false;
+  if(r.dataset.t==='1'){nota(880,.25);disegna(asse(0,-185,185)+botto);return avanti(mio)}
+  nota(160,.4,.16);disegna(riga(w,0)+`<path d="M-30 -30l60 60m0 -60l-60 60" stroke="#c0141c" stroke-width="16" transform="translate(${(w[0]+w[2])/2} ${(w[1]+w[3])/2})"/>`);await dettoSbagliato();if(mio!==giro)return;
+  disegna(riga(w,0)+`<clipPath id="meta"><rect ${w[1]===w[3]?`x="-200" y="-200" width="400" height="${200+w[1]}"`:`x="-200" y="-200" width="${200+w[0]}" height="400"`}/></clipPath><g opacity=".6" transform="${w[1]===w[3]?'scale(1 -1)':`translate(${2*w[0]} 0) scale(-1 1)`}"><g clip-path="url(#meta)">${FORME[n]}</g></g>`);await dici('noc','no');if(mio!==giro)return;pronto=true;disegna();dici('c1')}}
+/* ---- finale e badge ---- */
+function finale(){giro++;const mio=giro;liv=N;quanti();S.onclick=null;sfondo('#FFD9A8');
+ const tutte=mie.length?mie:[[[-68,-42,COL[0]]]];
+ el(Array.from({length:14},(_,i)=>`<g class="v" data-i="${i}" style="transform:translate(500px,700px)">${farfalla(tutte[i%tutte.length])}</g>`).join(''));
+ S.querySelectorAll('.v').forEach((g,i)=>{const x=110+(i%7)*130,y=200+(i>6?200:0),s=.52+(i%3)*.05;g.animate([{transform:'translate(500px,720px) scale(.2)'},{transform:`translate(${x}px,${y}px) scale(${s})`}],{duration:1800,delay:i*180,fill:'forwards',easing:'ease-out'}).finished.then(()=>g.animate([{transform:`translate(${x}px,${y}px) scale(${s})`},{transform:`translate(${x}px,${y-26}px) scale(${s*.82},${s})`}],{duration:500+i*30,iterations:Infinity,direction:'alternate'}));nota(500+i*50,.2,.08,i*.18)});
+ festa();dici('fine','si').then(()=>{if(mio!==giro)return;localStorage.setItem('simmetria-finita','1');localStorage.removeItem('simmetria-liv')})}
+window.PREMIAZIONE=(badge,base)=>{if(voce)voce.pause();zittaMusica();const d=document.createElement('div');d.id='premio';
+ d.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#161b40;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:#fff;font:700 34px Verdana;gap:20px;text-align:center';
+ d.innerHTML='<div class="luce" style="width:min(60vw,520px)">'+badge[2].replace('<svg','<svg style="width:100%;height:auto"')+'</div><div>'+badge[1]+'</div>';
+ document.body.append(d);festa();if(!muto)new Audio(base+'voci/badge-'+badge[0]+'.mp3').play().catch(()=>{});
+ d.onclick=()=>{d.remove();window.EJ&&window.EJ.consegnaOra&&window.EJ.consegnaOra()};return true};
+/* ---- comandi ---- */
+const bm=document.getElementById('muto');const icona=()=>bm.innerHTML='<svg viewBox="0 0 48 48" width="42" height="42"><path d="M6 18h9l12-10v32L15 30H6Z" fill="#FFC300" stroke="#2C2C2C" stroke-width="3"/>'+(muto?'<path d="M32 18l12 12m0-12L32 30" stroke="#c0141c" stroke-width="5"/>':'<path d="M33 16q8 8 0 16M38 11q13 13 0 26" fill="none" stroke="#2C2C2C" stroke-width="3"/>')+'</svg>';icona();
+bm.onclick=()=>{muto=!muto;localStorage.setItem('simmetria-muto',muto?'1':'0');if(muto){voce&&voce.pause();parlaBuffo&&parlaBuffo.pause();zittaMusica()}else musica&&musica.play().catch(()=>{});icona()};
+document.getElementById('stop').onclick=()=>{giro++;fermo=true;if(voce)voce.pause();zittaMusica();zittaBuffo();S.onclick=null;V.hidden=false;document.getElementById('via').textContent='▶ Riprendi'};
+document.getElementById('via').onclick=()=>{ac=ac||new AudioContext();V.hidden=true;zittaMusica();suonaMusica();gioca()};
+sfondo();el(`<g style="transform:translate(500px,300px) scale(2)">${farfalla([[-68,-42,COL[0]],[-46,45,COL[2]]])}</g>`);quanti();
+</script>
+</html>
