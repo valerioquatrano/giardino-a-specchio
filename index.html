@@ -10,7 +10,8 @@ svg#s{width:100%;height:100%;display:block}
 #avanzamento{position:fixed;top:30px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
 #avanzamento i{width:32px;height:32px;border:3px solid #2C2C2C;border-radius:8px;background:#fff;font-style:normal;font-weight:700;text-align:center;line-height:32px}
 #avanzamento i.fatto{background:#6CC24A}#avanzamento i.ora{background:#FFC300}
-.clic{cursor:pointer}.dondola{animation:dondola .9s ease-in-out infinite alternate}@keyframes dondola{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}.anello{transform-box:fill-box;transform-origin:center;animation:anello .6s ease-in-out infinite alternate}@keyframes anello{to{transform:scale(1.35)}}.luce{animation:luce 1s infinite alternate}
+.clic{cursor:pointer}.dondola{animation:dondola .9s ease-in-out infinite alternate}@keyframes dondola{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}.anello{transform-box:fill-box;transform-origin:center;animation:anello .6s ease-in-out infinite alternate}@keyframes anello{to{transform:scale(1.35)}}.parla .bocca{animation:bocca .22s infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes bocca{from{transform:scaleY(.5)}to{transform:scaleY(1.7)}}
+.luce{animation:luce 1s infinite alternate}
 @keyframes luce{from{filter:drop-shadow(0 0 2px #FFC300)}to{filter:drop-shadow(0 0 16px #FFC300) drop-shadow(0 0 8px #FFC300)}}
 .fiore{transform-box:fill-box;transform-origin:50% 100%;animation:fiore 1.1s ease-in-out infinite alternate}@keyframes fiore{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
 .nuvole{animation:nuvole 4s ease-in-out infinite alternate}@keyframes nuvole{from{transform:translateX(-70px)}to{transform:translateX(90px)}}
@@ -30,6 +31,8 @@ const EC={tut:[
 ['t1','Due ali uguali: così la farfalla vola.'],['t2','Guarda: metto le macchie su un\'ala.'],['t3','Piego: l\'altra ala è uguale, e vola!'],['t4','Adesso tocca a te.']]
 };
 const FRASI={
+ i1:'Ciao, sono Einstein! Guarda bene la natura.',i2:'La farfalla ha due ali uguali.',i3:'Anche il fiore ha due metà uguali.',
+ i4:'La foglia e la coccinella sono fatte così.',i5:'Se pieghi a metà, un lato copre l\'altro.',i6:'Si chiama simmetria!',i7:'Adesso andiamo nel giardino a specchio!',
  t1:'Due ali uguali: così la farfalla vola.',t2:'Guarda: metto le macchie su un\'ala.',t3:'Piego: l\'altra ala è uguale, e vola!',t4:'Adesso tocca a te.',
  p1:'Scegli un colore e tocca l\'ala.',p3:'Prima metti tre macchie.',p2:'Tocca Piega: nasce l\'altra ala.',
  s1:'Tocca lo stesso posto sull’altra ala.',
@@ -55,7 +58,7 @@ const ala=()=>`<path d="M0 -8C-25 -75 -105 -85 -100 -35C-97 0 -55 10 0 2Z" fill=
 const macchia=([x,y,c])=>`<circle cx="${x}" cy="${y}" r="10" fill="${c}" stroke="${K}" stroke-width="2.5"/>`;
 const corpo=`<ellipse rx="8" ry="45" cy="8" fill="${K}"/><path d="M-3 -35Q-15 -62 -28 -66M3 -35Q15 -62 28 -66" stroke="${K}" stroke-width="3" fill="none"/><circle cy="-38" r="14" fill="#F5C6A0" stroke="${K}" stroke-width="3"/><circle cx="-5" cy="-41" r="3" fill="${K}"/><circle cx="5" cy="-41" r="3" fill="${K}"/><path d="M-6 -33q6 5 12 0" stroke="${K}" stroke-width="2.5" fill="none"/>`;
 const farfalla=m=>`<g>${ala()+m.map(macchia).join('')}</g><g transform="scale(-1 1)">${ala()+m.map(macchia).join('')}</g>${corpo}`;
-const asse=(x,y1,y2,x2=x)=>`<line x1="${x}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ASSE}" stroke-width="7" stroke-dasharray="16 12"/>`;
+const asse=(x,y1,y2,x2=x)=>{const L=Math.hypot(x2-x,y2-y1),n=Math.max(1,Math.round((L-16)/28));return `<line x1="${x}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ASSE}" stroke-width="7" stroke-dasharray="16 ${(L-16*(n+1))/n}"/>`};
 window.__sfondo=()=>Promise.all(['#BFE8FF','#FFF2CC','#FFD9A8'].map(c=>new Promise(ok=>{const tieni=S.innerHTML;sfondo(c);const x=S.innerHTML;S.innerHTML=tieni;
  const i=new Image();i.onload=()=>{const t=document.createElement('canvas');t.width=1000;t.height=640;t.getContext('2d').drawImage(i,0,0);ok(t.toDataURL())};
  i.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="640">'+x+'</svg>')})));
@@ -111,14 +114,14 @@ const SCHEDE=[[[-68,-42,0],[-46,45,2]],[[-70,-38,3],[-32,-20,1]],[[-72,-45,0],[-
 function specchio(mio){
  const m=SCHEDE[liv-3].map(([x,y,c])=>[x,y,COL[c]]);let i=0,errori=0,pronto=true;
  const posti=m.map(([x,y])=>[-x,y]);
- const falsi=[[30,-30],[78,-22],[28,28],[58,40],[52,-30]].filter(([x,y])=>posti.every(([a,b])=>Math.hypot(a-x,b-y)>24)).slice(0,4);
+ const falsi=[[30,-30],[72,-24],[28,28],[52,40],[52,-30]].filter(([x,y])=>posti.every(([a,b])=>Math.hypot(a-x,b-y)>24)).slice(0,4);
  const cerchi=posti.concat(falsi);
- const disegna=extra=>{sfondo();el(`${asse(500,95,505)}<g id="f" style="transform:translate(500px,310px) scale(2.4)"><g>${ala()}${m.map((s,k)=>macchia(s)+(k===i?`<circle class="anello" cx="${s[0]}" cy="${s[1]}" r="17" fill="none" stroke="${ASSE}" stroke-width="4"/>`:'')).join('')}</g><g transform="scale(-1 1)">${ala()}</g>${corpo}${m.slice(0,i).map(([x,y,c])=>macchia([-x,y,c])).join('')}${cerchi.map(([x,y],k)=>m.slice(0,i).some(s=>-s[0]===x&&s[1]===y)?'':`<circle class="clic c" data-k="${k}" cx="${x}" cy="${y}" r="10" fill="#fff" fill-opacity=".6" stroke="${K}" stroke-width="2.5" stroke-dasharray="4 3"/>`).join('')}${extra||''}</g>`)};
+ const disegna=extra=>{sfondo();el(`${asse(500,95,505)}<g id="f" style="transform:translate(500px,310px) scale(2.4)"><g>${ala()}${m.map((s,k)=>macchia(s)+(k===i?`<circle class="anello" cx="${s[0]}" cy="${s[1]}" r="13" fill="none" stroke="${ASSE}" stroke-width="4"/>`:'')).join('')}</g><g transform="scale(-1 1)">${ala()}</g>${corpo}${m.slice(0,i).map(([x,y,c])=>macchia([-x,y,c])).join('')}${cerchi.map(([x,y],k)=>m.slice(0,i).some(s=>-s[0]===x&&s[1]===y)?'':`<circle class="clic c" data-k="${k}" cx="${x}" cy="${y}" r="10" fill="#fff" fill-opacity=".6" stroke="${K}" stroke-width="2.5" stroke-dasharray="4 3"/>`).join('')}${extra||''}</g>`)};
  disegna();dici('s1');
  S.onclick=async e=>{const c=e.target.closest('.c');if(!c||!pronto||mio!==giro)return;const [x,y]=cerchi[+c.dataset.k],[sx,sy]=m[i];
   if(x===-sx&&y===sy){i++;errori=0;nota(880,.25);disegna();if(i===m.length){pronto=false;mie.push(m);disegna();await attesa(500);
     const g=document.getElementById('f');g.innerHTML=farfalla(m);await vola(m,mio);if(mio===giro)avanti(mio)}return}
-  pronto=false;errori++; /* poi dettoSbagliato( */ nota(160,.4,.16);disegna(`<path d="M${x-12} ${y-12}l24 24m0 -24l-24 24" stroke="#c0141c" stroke-width="6"/>`);await dettoSbagliato();if(mio!==giro)return;
+  pronto=false;errori++; /* poi dettoSbagliato( */ nota(160,.4,.16);disegna(`<path d="M${x-8} ${y-8}l16 16m0 -16l-16 16" stroke="#c0141c" stroke-width="6"/>`);await dettoSbagliato();if(mio!==giro)return;
   disegna(`<path d="M${sx} ${sy}H${-sx}" stroke="${ASSE}" stroke-width="4" stroke-dasharray="7 5"/><circle class="luce" cx="${-sx}" cy="${sy}" r="14" fill="none" stroke="#1c7a1c" stroke-width="4"/>`);await dici('nos','no');if(mio!==giro)return;pronto=true;disegna();dici('s1')}}
 /* parte 3: la riga che divide in due parti uguali */
 const FORME={
@@ -138,11 +141,52 @@ function taglia(mio){
   if(r.dataset.t==='1'){nota(880,.25);disegna(asse(0,-185,185)+botto);return avanti(mio)}
   nota(160,.4,.16);disegna(riga(w,0)+`<path d="M-30 -30l60 60m0 -60l-60 60" stroke="#c0141c" stroke-width="16" transform="translate(${(w[0]+w[2])/2} ${(w[1]+w[3])/2})"/>`);await dettoSbagliato();if(mio!==giro)return;
   disegna(riga(w,0)+`<clipPath id="meta"><rect ${w[1]===w[3]?`x="-200" y="-200" width="400" height="${200+w[1]}"`:`x="-200" y="-200" width="${200+w[0]}" height="400"`}/></clipPath><g opacity=".6" transform="${w[1]===w[3]?'scale(1 -1)':`translate(${2*w[0]} 0) scale(-1 1)`}"><g clip-path="url(#meta)">${FORME[n]}</g></g>`);await dici('noc','no');if(mio!==giro)return;pronto=true;disegna();dici('c1')}}
+/* ---- introduzione: Einstein spiega la simmetria, poi parte l'attivita' ---- */
+function scienziato(){
+  const B='stroke="#2c2c2c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
+  const ciuffi=[[-50,-252,24],[-66,-224,23],[-60,-194,21],[-28,-274,24],[6,-281,25],[39,-270,24],[60,-247,24],[70,-218,22],[59,-190,21]];
+  const capelli=extra=>ciuffi.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#f2f4f7" ${extra}/>`).join('');
+  return `<path d="M-30 0v-60h22v60zM8 0v-60h22v60z" fill="#3d4a63"/><path d="M-36 0h30v-8q-22 -10 -30 0zM6 0h30v-8q-8 -10 -30 0z" fill="#2c2c2c"/>
+  <path d="M-62 -52q4 -118 62 -118t62 118z" fill="#fff" ${B}/><path d="M0 -150v93" stroke="#c9d2dc" stroke-width="5"/><path d="M-16 -168l16 30 16 -30z" fill="#d6402f" ${B}/>
+  <circle cx="10" cy="-118" r="4" fill="#8d97a8"/><circle cx="10" cy="-92" r="4" fill="#8d97a8"/>
+  <path d="M-42 -146q-30 20 -30 56M42 -146q30 20 30 56" fill="none" stroke="#2c2c2c" stroke-width="26" stroke-linecap="round"/><path d="M-42 -146q-30 20 -30 56M42 -146q30 20 30 56" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="-72" cy="-86" r="13" fill="#ffd3ad" ${B}/><circle cx="72" cy="-86" r="13" fill="#ffd3ad" ${B}/>
+  ${capelli('stroke="#2c2c2c" stroke-width="10"')}${capelli('')}
+  <circle cx="-49" cy="-214" r="13" fill="#ffd3ad" ${B}/><circle cx="49" cy="-214" r="13" fill="#ffd3ad" ${B}/>
+  <ellipse cx="0" cy="-216" rx="49" ry="55" fill="#ffd3ad" ${B}/>
+  <path d="M-34 -262q8 -18 22 -8q6 -18 20 -6q16 -12 26 14q-34 -12 -68 0z" fill="#f2f4f7" stroke="#2c2c2c" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M-22 -250q22 -6 44 0M-14 -241q14 -4 28 0" fill="none" stroke="#d99a72" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="-19" cy="-222" r="6.5" fill="#2b2438"/><circle cx="19" cy="-222" r="6.5" fill="#2b2438"/><circle cx="-17" cy="-224" r="2.2" fill="#fff"/><circle cx="21" cy="-224" r="2.2" fill="#fff"/>
+  <path d="M-37 -231q10 -17 30 -7q-17 -2 -30 7zM37 -231q-10 -17 -30 -7q17 -2 30 7z" fill="#f2f4f7" stroke="#2c2c2c" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse class="bocca" cx="0" cy="-178" rx="13" ry="6" fill="#7a2f2f" stroke="#2c2c2c" stroke-width="3"></ellipse>
+  <path d="M0 -199q-18 -8 -34 4q-8 8 -14 6q6 18 24 13q14 -3 24 -11q10 8 24 11q18 5 24 -13q-6 2 -14 -6q-16 -12 -34 -4z" fill="#fff" stroke="#2c2c2c" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="0" cy="-206" rx="13" ry="12" fill="#f5b48c" stroke="#2c2c2c" stroke-width="4"/>`;
+}
+const einstein=()=>`<g id="einstein" class="parla" transform="translate(165 535) scale(1.15)">${scienziato()}</g>`;
+const oggetto=(dentro,x,y,s,linea=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="entra">${dentro}${linea?asse(0,-175,175):''}</g></g>`;
+const farfallaIntro=(riga='')=>{const m=[[-68,-42,COL[0]],[-46,45,COL[2]]].map(macchia).join('');return `<g>${ala()+m}</g><g transform="scale(-1 1)">${ala()+m}</g>${riga}${corpo}`};
+const SCENE=[
+ ['i1',()=>''],
+ ['i2',()=>`<g transform="translate(620 300) scale(2.3)"><g class="entra">${farfallaIntro(asse(0,-85,90))}</g></g>`],
+ ['i3',()=>oggetto(FORME.fiore,620,300,1.15)],
+ ['i4',()=>oggetto(FORME.foglia,495,300,1)+oggetto(FORME.coccinella,800,310,.95)],
+ ['i5',()=>`<g transform="translate(620 330) scale(1.15)"><g opacity=".3">${FORME.coccinella}</g><clipPath id="mezzo"><rect x="-200" y="-200" width="200" height="400"/></clipPath><g clip-path="url(#mezzo)">${FORME.coccinella}</g><g id="piegata"><g clip-path="url(#mezzo)">${FORME.coccinella}</g></g>${asse(0,-170,160)}</g>`],
+ ['i6',()=>`<g transform="translate(455 355) scale(1.35)"><g class="entra">${farfallaIntro()}</g></g>`+oggetto(FORME.fiore,700,360,.6)+oggetto(FORME.coccinella,890,370,.6)+`<text x="640" y="170" font-size="76" font-weight="700" text-anchor="middle" fill="#fff" stroke="${K}" stroke-width="12" paint-order="stroke">SIMMETRIA</text>`],
+ ['i7',()=>`<g transform="translate(620 300) scale(2)"><g class="entra">${farfallaIntro()}</g></g>`]];
+async function intro(mio){
+ for(const [id,disegno] of SCENE){sfondo();el(disegno()+einstein());
+  S.querySelectorAll('.entra').forEach(g=>g.animate([{transform:'scale(.2)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.75},{transform:'scale(1)',opacity:1}],{duration:700,easing:'ease-out'}));
+  if(id==='i1')document.getElementById('einstein').animate([{transform:'translate(-200px,535px) scale(1.15)'},{transform:'translate(165px,535px) scale(1.15)'}],{duration:900,easing:'ease-out'});
+  document.getElementById('piegata')?.animate([{transform:'scaleX(1)'},{transform:'scaleX(-1)'}],{duration:1800,delay:500,fill:'forwards',easing:'ease-in-out'});
+  nota(660,.2,.08);await dici(id);if(mio!==giro)return false;
+  document.getElementById('einstein').classList.remove('parla');await attesa(id==='i5'?900:600);if(mio!==giro)return false}
+ return true}
+let serveIntro=liv===0||!localStorage.getItem('simmetria-intro');
 /* ---- finale e badge ---- */
 function finale(){giro++;const mio=giro;liv=N;quanti();S.onclick=null;sfondo('#FFD9A8');
  const tutte=mie.length?mie:[[[-68,-42,COL[0]]]];
  el(Array.from({length:14},(_,i)=>`<g class="v" data-i="${i}" style="transform:translate(500px,700px)">${farfalla(tutte[i%tutte.length])}</g>`).join(''));
- S.querySelectorAll('.v').forEach((g,i)=>{const x=110+(i%7)*130,y=200+(i>6?200:0),s=.52+(i%3)*.05;g.animate([{transform:'translate(500px,720px) scale(.2)'},{transform:`translate(${x}px,${y}px) scale(${s})`}],{duration:1800,delay:i*180,fill:'forwards',easing:'ease-out'}).finished.then(()=>g.animate([{transform:`translate(${x}px,${y}px) scale(${s})`},{transform:`translate(${x}px,${y-26}px) scale(${s*.82},${s})`}],{duration:500+i*30,iterations:Infinity,direction:'alternate'}));nota(500+i*50,.2,.08,i*.18)});
+ S.querySelectorAll('.v').forEach((g,i)=>{const x=110+(i%7)*130,y=200+(i>6?200:0),s=.52+(i%3)*.05;g.animate([{transform:`translate(${x}px,${y}px) scale(.1)`,opacity:0},{transform:`translate(${x}px,${y}px) scale(${s})`,opacity:1}],{duration:700,delay:i*120,fill:'both',easing:'ease-out'}).finished.then(()=>g.animate([{transform:`translate(${x}px,${y}px) scale(${s})`},{transform:`translate(${x}px,${y-26}px) scale(${s*.82},${s})`}],{duration:500+i*30,iterations:Infinity,direction:'alternate'}));nota(500+i*50,.2,.08,i*.18)});
  festa();dici('fine','si').then(()=>{if(mio!==giro)return;localStorage.setItem('simmetria-finita','1');localStorage.removeItem('simmetria-liv')})}
 window.PREMIAZIONE=(badge,base)=>{if(voce)voce.pause();zittaMusica();const d=document.createElement('div');d.id='premio';
  d.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#161b40;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:#fff;font:700 34px Verdana;gap:20px;text-align:center';
@@ -153,7 +197,8 @@ window.PREMIAZIONE=(badge,base)=>{if(voce)voce.pause();zittaMusica();const d=doc
 const bm=document.getElementById('muto');const icona=()=>bm.innerHTML='<svg viewBox="0 0 48 48" width="42" height="42"><path d="M6 18h9l12-10v32L15 30H6Z" fill="#FFC300" stroke="#2C2C2C" stroke-width="3"/>'+(muto?'<path d="M32 18l12 12m0-12L32 30" stroke="#c0141c" stroke-width="5"/>':'<path d="M33 16q8 8 0 16M38 11q13 13 0 26" fill="none" stroke="#2C2C2C" stroke-width="3"/>')+'</svg>';icona();
 bm.onclick=()=>{muto=!muto;localStorage.setItem('simmetria-muto',muto?'1':'0');if(muto){voce&&voce.pause();parlaBuffo&&parlaBuffo.pause();zittaMusica()}else musica&&musica.play().catch(()=>{});icona()};
 document.getElementById('stop').onclick=()=>{giro++;fermo=true;if(voce)voce.pause();zittaMusica();zittaBuffo();S.onclick=null;V.hidden=false;document.getElementById('via').textContent='▶ Riprendi'};
-document.getElementById('via').onclick=()=>{ac=ac||new AudioContext();V.hidden=true;zittaMusica();suonaMusica();gioca()};
+document.getElementById('via').onclick=async()=>{ac=ac||new AudioContext();V.hidden=true;zittaMusica();suonaMusica();
+ if(serveIntro){const mio=++giro;S.onclick=null;zittaBuffo();quanti();if(!await intro(mio))return;serveIntro=false;localStorage.setItem('simmetria-intro','1')}gioca()};
 sfondo();el(`<g style="transform:translate(500px,300px) scale(2)">${farfalla([[-68,-42,COL[0]],[-46,45,COL[2]]])}</g>`);quanti();
 </script>
 </html>
