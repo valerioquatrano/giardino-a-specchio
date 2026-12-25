@@ -31,8 +31,10 @@ const EC={tut:[
 ['t1','Due ali uguali: così la farfalla vola.'],['t2','Guarda: metto le macchie su un\'ala.'],['t3','Piego: l\'altra ala è uguale, e vola!'],['t4','Adesso tocca a te.']]
 };
 const FRASI={
- i1:'Ciao, sono Einstein! Guarda bene la natura.',i2:'La farfalla ha due ali uguali.',i3:'Anche il fiore ha due metà uguali.',
- i4:'La foglia e la coccinella sono fatte così.',i5:'Se pieghi a metà, un lato copre l\'altro.',i6:'Si chiama simmetria!',i7:'Adesso andiamo nel giardino a specchio!',
+ i1:'Ciao, sono Einstein! Ti svelo un segreto.',i2:'La simmetria è dappertutto nella natura.',i3:'Due parti uguali, come allo specchio.',
+ i4:'Con due ali uguali, la farfalla vola dritta.',i5:'Anche tu: due occhi, due orecchie, due gambe.',i6:'Così vedi, senti e cammini bene.',
+ i7:'Il fiore è uguale tutto intorno.',i8:'Così l\'ape lo riconosce e ci va.',i9:'La stella marina ha cinque braccia uguali.',i10:'Così trova il cibo da tutte le parti.',
+ i11:'Le api fanno caselle uguali per il miele.',i12:'Nelle nuvole l\'acqua gela e fa sei punte.',i13:'Adesso tocca a te, nel giardino a specchio!',
  t1:'Due ali uguali: così la farfalla vola.',t2:'Guarda: metto le macchie su un\'ala.',t3:'Piego: l\'altra ala è uguale, e vola!',t4:'Adesso tocca a te.',
  p1:'Scegli un colore e tocca l\'ala.',p3:'Prima metti tre macchie.',p2:'Tocca Piega: nasce l\'altra ala.',
  s1:'Tocca lo stesso posto sull’altra ala.',
@@ -165,21 +167,38 @@ function scienziato(){
 const einstein=()=>`<g id="einstein" class="parla" transform="translate(165 535) scale(1.15)">${scienziato()}</g>`;
 const oggetto=(dentro,x,y,s,linea=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="entra">${dentro}${linea?asse(0,-175,175):''}</g></g>`;
 const farfallaIntro=(riga='')=>{const m=[[-68,-42,COL[0]],[-46,45,COL[2]]].map(macchia).join('');return `<g>${ala()+m}</g><g transform="scale(-1 1)">${ala()+m}</g>${riga}${corpo}`};
+const T=`stroke="${K}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
+const metti=(dentro,x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="entra">${dentro}</g></g>`;
+const bimbo=()=>`<path d="M-55 30Q-55 -25 0 -25T55 30V100H-55Z" fill="#1E6BFF" ${T}/><path d="M-55 10L-100 65M55 10L100 65" stroke="${K}" stroke-width="26" stroke-linecap="round"/><path d="M-55 10L-100 65M55 10L100 65" stroke="#F5C6A0" stroke-width="16" stroke-linecap="round"/><path d="M-45 100h35v75h-35zM10 100h35v75h-35z" fill="#3d4a63" ${T}/><circle cx="-62" cy="-85" r="17" fill="#F5C6A0" ${T}/><circle cx="62" cy="-85" r="17" fill="#F5C6A0" ${T}/><circle cy="-85" r="62" fill="#F5C6A0" ${T}/><path d="M-60 -105Q-50 -160 0 -155Q50 -160 60 -105Q30 -130 0 -128Q-30 -130 -60 -105Z" fill="#8a5a2b" ${T}/><circle cx="-22" cy="-92" r="8"/><circle cx="22" cy="-92" r="8"/><path d="M-26 -62Q0 -40 26 -62" fill="none" ${T}/>`;
+const punti=(n,R,r)=>Array.from({length:2*n},(_,i)=>{const a=-Math.PI/2+i*Math.PI/n,l=i%2?r:R;return (Math.cos(a)*l).toFixed(1)+' '+(Math.sin(a)*l).toFixed(1)}).join('L');
+const stella=()=>{const d='M'+punti(5,140,62)+'Z';return `<path d="${d}" fill="#E8542A" stroke="${K}" stroke-width="52" stroke-linejoin="round"/><path d="${d}" fill="#E8542A" stroke="#E8542A" stroke-width="40" stroke-linejoin="round"/>`+[0,1,2,3,4].map(i=>`<g transform="rotate(${i*72})" fill="#FFD9A0"><circle cy="-62" r="10"/><circle cy="-95" r="8"/><circle cy="-124" r="6"/></g>`).join('')+`<circle cx="-18" cy="-6" r="8"/><circle cx="18" cy="-6" r="8"/><path d="M-20 18Q0 36 20 18" fill="none" ${T}/>`};
+const conchiglia=()=>`<path d="M0 28L-38 -6Q-34 -34 0 -34Q34 -34 38 -6Z" fill="#B9A0E8" ${T}/><path d="M0 26L-18 -28M0 26V-32M0 26L18 -28" fill="none" stroke="${K}" stroke-width="3"/>`;
+const ape=()=>`<ellipse cx="-12" cy="-32" rx="18" ry="27" fill="#fff" ${T}/><ellipse cx="18" cy="-32" rx="18" ry="27" fill="#fff" ${T}/><ellipse rx="46" ry="30" fill="#FFC21E" ${T}/><path d="M-10 -28v56M14 -28v56" stroke="${K}" stroke-width="11"/><circle cx="34" cy="-8" r="6"/><path d="M-46 0l-18 4 18 8z" fill="${K}"/>`;
+const favo=()=>[[0,0],[104,0],[-104,0],[52,-90],[-52,-90],[52,90],[-52,90]].map(([x,y])=>`<path transform="translate(${x} ${y})" d="M0 -60L52 -30V30L0 60L-52 30V-30Z" fill="#FFC300" ${T}/>`).join('')+[[0,0],[104,0],[-52,90],[52,-90]].map(([x,y])=>`<path transform="translate(${x} ${y}) scale(.6)" d="M0 -60L52 -30V30L0 60L-52 30V-30Z" fill="#D9861A"/>`).join('');
+const neve=()=>FORME.fiocco.replace(/stroke="#1E6BFF" stroke-width="12"/g,`stroke="${K}" stroke-width="22"`)+FORME.fiocco;
+const farfallaGrande=()=>metti(farfallaIntro(asse(0,-86,86)),650,300,2.2);
 const SCENE=[
  ['i1',()=>''],
- ['i2',()=>`<g transform="translate(620 300) scale(2.3)"><g class="entra">${farfallaIntro(asse(0,-85,90))}</g></g>`],
- ['i3',()=>oggetto(FORME.fiore,620,300,1.15)],
- ['i4',()=>oggetto(FORME.foglia,495,300,1)+oggetto(FORME.coccinella,800,310,.95)],
- ['i5',()=>`<g transform="translate(620 330) scale(1.15)"><g opacity=".3">${FORME.coccinella}</g><clipPath id="mezzo"><rect x="-200" y="-200" width="200" height="400"/></clipPath><g clip-path="url(#mezzo)">${FORME.coccinella}</g><g id="piegata"><g clip-path="url(#mezzo)">${FORME.coccinella}</g></g>${asse(0,-170,160)}</g>`],
- ['i6',()=>`<g transform="translate(455 355) scale(1.35)"><g class="entra">${farfallaIntro()}</g></g>`+oggetto(FORME.fiore,700,360,.6)+oggetto(FORME.coccinella,890,370,.6)+`<text x="640" y="170" font-size="76" font-weight="700" text-anchor="middle" fill="#fff" stroke="${K}" stroke-width="12" paint-order="stroke">SIMMETRIA</text>`],
- ['i7',()=>`<g transform="translate(620 300) scale(2)"><g class="entra">${farfallaIntro()}</g></g>`]];
+ ['i2',()=>metti(farfallaIntro(),450,280,.9)+metti(FORME.fiore,690,285,.62)+metti(stella(),880,295,.46)+metti(neve(),500,440,.42)+metti(favo(),730,440,.4)+`<text x="660" y="168" font-size="70" font-weight="700" text-anchor="middle" fill="#fff" stroke="${K}" stroke-width="12" paint-order="stroke">SIMMETRIA</text>`],
+ ['i3',farfallaGrande],
+ ['i4',()=>`<g class="vola">${metti(farfallaIntro(),650,290,1.6)}</g>`],
+ ['i5',()=>metti(bimbo()+asse(0,-190,-165)+asse(0,-14,172),650,305,1.1)],
+ ['i6',()=>metti(bimbo()+asse(0,-190,-165)+asse(0,-14,172),650,305,1.1)],
+ ['i7',()=>metti(FORME.fiore+[0,45,90,135].map(g=>`<g transform="rotate(${g})">${asse(0,-160,160)}</g>`).join(''),660,295,1.1)],
+ ['i8',()=>metti(FORME.fiore,720,300,1.15)+`<g class="arriva">${metti(ape(),565,190,1.2)}</g>`],
+ ['i9',()=>metti(stella(),660,310,1.15)],
+ ['i10',()=>metti(stella(),660,310,1)+[[430,160],[890,160],[430,450],[890,450]].map(([x,y])=>metti(conchiglia(),x,y)).join('')],
+ ['i11',()=>metti(favo(),620,300,1.15)+metti(ape(),865,200,1.1)],
+ ['i12',()=>metti(neve(),660,300,1.25)],
+ ['i13',farfallaGrande]];
 async function intro(mio){
  for(const [id,disegno] of SCENE){sfondo();el(disegno()+einstein());
   S.querySelectorAll('.entra').forEach(g=>g.animate([{transform:'scale(.2)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.75},{transform:'scale(1)',opacity:1}],{duration:700,easing:'ease-out'}));
   if(id==='i1')document.getElementById('einstein').animate([{transform:'translate(-200px,535px) scale(1.15)'},{transform:'translate(165px,535px) scale(1.15)'}],{duration:900,easing:'ease-out'});
-  document.getElementById('piegata')?.animate([{transform:'scaleX(1)'},{transform:'scaleX(-1)'}],{duration:1800,delay:500,fill:'forwards',easing:'ease-in-out'});
+  S.querySelector('.vola')?.animate([{transform:'translateX(-170px)'},{transform:'translateX(170px)'}],{duration:3000,fill:'both',easing:'ease-in-out'});
+  S.querySelector('.arriva')?.animate([{transform:'translate(-150px,-80px)'},{transform:'translate(70px,50px)'}],{duration:2200,fill:'both',easing:'ease-in-out'});
   nota(660,.2,.08);await dici(id);if(mio!==giro)return false;
-  document.getElementById('einstein').classList.remove('parla');await attesa(id==='i5'?900:600);if(mio!==giro)return false}
+  document.getElementById('einstein').classList.remove('parla');await attesa(500);if(mio!==giro)return false}
  return true}
 let serveIntro=liv===0||!localStorage.getItem('simmetria-intro');
 /* ---- finale e badge ---- */
