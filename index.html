@@ -39,7 +39,7 @@ const FRASI={
  p1:'Scegli un colore e tocca l\'ala.',p3:'Prima metti tre macchie.',p2:'Tocca Piega: nasce l\'altra ala.',
  s1:'Tocca lo stesso posto sull’altra ala.',
  c1:'Tocca la riga che fa due metà uguali.',
- ok:'Bravo! Hai fatto bene.',no:'Hai sbagliato.',nos:'Stessa altezza, stessa distanza.',noc:'Le due metà sono diverse.',
+ ok:'Ottimo, hai fatto bene.',no:'Hai sbagliato.',nos:'Stessa altezza, stessa distanza.',noc:'Le due metà sono diverse.',
  fine:'Guarda, le tue farfalle volano insieme!'};
 const SP_SBAGLIATO = "Hai sbagliato.", VOCEG={"Hai sbagliato.":"voci/sim-no.mp3"};
 function dettoSbagliato(){return dici('no','no')} /* torna alla home: la casetta della griglia la mette ej.js */
@@ -136,11 +136,13 @@ const TAGLI=[['foglia',[-150,0,150,0],0],['coccinella',[-165,0,165,0],90],['fior
 function taglia(mio){
  const [n,w,gira]=TAGLI[liv-7],giusta=[0,-185,0,185];let pronto=true;
  const botto=`<path class="luce" d="M150 -130l12 30 32 4 -24 22 8 32 -28 -17 -28 17 8 -32 -24 -22 32 -4Z" fill="#FFC300" stroke="${K}" stroke-width="4"/>`;
- const riga=([a,b,c,d],t)=>`<g class="clic r" data-t="${t}"><line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#000" stroke-opacity="0" stroke-width="34"/>${asse(a,b,d,c)}</g>`;
+ /* sui disegni colorati il fucsia non si vede: le righe da scegliere sono bianche col bordo scuro */
+ const tratto=(x,y1,y2,x2=x)=>`<line x1="${x}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${K}" stroke-width="17" stroke-linecap="round"/>`+asse(x,y1,y2,x2).replace(ASSE,'#ffffff');
+ const riga=([a,b,c,d],t)=>`<g class="clic r" data-t="${t}"><line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#000" stroke-opacity="0" stroke-width="34"/>${tratto(a,b,d,c)}</g>`;
  const disegna=extra=>{sfondo('#FFF2CC');el(`<g style="transform:translate(500px,330px) rotate(${gira}deg) scale(.9)"><g class="dondola">${FORME[n]}${extra!==undefined?extra:riga(w,0)+riga(giusta,1)}</g></g>`)};
  disegna();dici('c1');
  S.onclick=async e=>{const r=e.target.closest('.r');if(!r||!pronto||mio!==giro)return;pronto=false;
-  if(r.dataset.t==='1'){nota(880,.25);disegna(asse(0,-185,185)+botto);return avanti(mio)}
+  if(r.dataset.t==='1'){nota(880,.25);disegna(tratto(0,-185,185)+botto);return avanti(mio)}
   nota(160,.4,.16);disegna(riga(w,0)+`<path d="M-30 -30l60 60m0 -60l-60 60" stroke="#c0141c" stroke-width="16" transform="translate(${(w[0]+w[2])/2} ${(w[1]+w[3])/2})"/>`);await dettoSbagliato();if(mio!==giro)return;
   disegna(riga(w,0)+`<clipPath id="meta"><rect ${w[1]===w[3]?`x="-200" y="-200" width="400" height="${200+w[1]}"`:`x="-200" y="-200" width="${200+w[0]}" height="400"`}/></clipPath><g opacity=".6" transform="${w[1]===w[3]?'scale(1 -1)':`translate(${2*w[0]} 0) scale(-1 1)`}"><g clip-path="url(#meta)">${FORME[n]}</g></g>`);await dici('noc','no');if(mio!==giro)return;pronto=true;disegna();dici('c1')}}
 /* ---- introduzione: Einstein spiega la simmetria, poi parte l'attivita' ---- */
